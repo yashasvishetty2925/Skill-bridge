@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build & cache outputs
+dist/
+build/
+.next/
+out/
+__pycache__/
+*.py[cod]
+.vite/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Local SQLite database & session state
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
