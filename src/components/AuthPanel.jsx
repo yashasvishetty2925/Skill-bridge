@@ -8,9 +8,16 @@ const DEMO_ACCOUNTS = [
   { name: 'Ashveth Pawar', email: 'ashveth.pawar@devpost-directory.local', role: 'Python & AI Prototyping' },
 ];
 
-export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = false }) {
+export function AuthPanel({
+  initialMode = 'login',
+  onLogin,
+  onSignup,
+  onResetPassword,
+  compact = false,
+}) {
   const [mode, setMode] = useState(initialMode);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [resetForm, setResetForm] = useState({ email: '', name: '', newPassword: '' });
   const [signupForm, setSignupForm] = useState({
     name: '',
     email: '',
@@ -64,6 +71,9 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
     try {
       await onSignup({
         ...signupForm,
+        email: signupForm.email.trim(),
+        name: signupForm.name.trim(),
+        major: signupForm.major.trim(),
         skills_offered_tags: signupForm.skills_offered_tags
           .split(',')
           .map((t) => t.trim())
@@ -72,6 +82,24 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResetSubmit(e) {
+    e.preventDefault();
+    if (!onResetPassword) return;
+    setLoading(true);
+    setError('');
+    try {
+      await onResetPassword({
+        email: resetForm.email.trim(),
+        name: resetForm.name.trim(),
+        newPassword: resetForm.newPassword,
       });
     } catch (err) {
       setError(err.message);
@@ -114,16 +142,34 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
             <input
               required
               type="email"
+              autoComplete="email"
               placeholder="you@campus.edu"
               value={loginForm.email}
               onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
             />
           </div>
           <div className="form-field">
-            <label>Password</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label style={{ marginBottom: 0 }}>Password</label>
+              {onResetPassword && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ padding: '2px 6px', fontSize: '0.76rem' }}
+                  onClick={() => {
+                    setResetForm((r) => ({ ...r, email: loginForm.email }));
+                    setMode('reset');
+                    setError('');
+                  }}
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
             <input
               required
               type="password"
+              autoComplete="current-password"
               placeholder="Enter your password"
               value={loginForm.password}
               onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
@@ -162,6 +208,64 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
             </div>
           </div>
         </form>
+      ) : mode === 'reset' ? (
+        <form onSubmit={handleResetSubmit}>
+          <p className="card-desc" style={{ marginTop: 0, marginBottom: 12, fontSize: '0.84rem' }}>
+            Verify your registered email and full name to set a new password and sign straight in.
+          </p>
+          <div className="form-field">
+            <label>Registered Email *</label>
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              placeholder="you@campus.edu"
+              value={resetForm.email}
+              onChange={(e) => setResetForm({ ...resetForm, email: e.target.value })}
+            />
+          </div>
+          <div className="form-field">
+            <label>Registered Full Name *</label>
+            <input
+              required
+              placeholder="Exact name you signed up with"
+              value={resetForm.name}
+              onChange={(e) => setResetForm({ ...resetForm, name: e.target.value })}
+            />
+          </div>
+          <div className="form-field">
+            <label>New Password * (6+ chars)</label>
+            <input
+              required
+              minLength={6}
+              type="password"
+              autoComplete="new-password"
+              placeholder="Choose a new password"
+              value={resetForm.newPassword}
+              onChange={(e) => setResetForm({ ...resetForm, newPassword: e.target.value })}
+            />
+          </div>
+          {error && <p style={{ color: 'var(--rose)', fontSize: '0.85rem' }}>{error}</p>}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ width: '100%', marginTop: 4 }}
+            disabled={loading}
+          >
+            {loading ? 'Updating Password...' : 'Reset Password & Log In'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ width: '100%', marginTop: 6 }}
+            onClick={() => {
+              setMode('login');
+              setError('');
+            }}
+          >
+            Back to Login
+          </button>
+        </form>
       ) : (
         <form onSubmit={handleSignupSubmit}>
           <div className="form-grid">
@@ -169,6 +273,7 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
               <label>Full Name *</label>
               <input
                 required
+                autoComplete="name"
                 placeholder="e.g. Jordan Kim"
                 value={signupForm.name}
                 onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
@@ -179,6 +284,7 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
               <input
                 required
                 type="email"
+                autoComplete="email"
                 placeholder="jordan.kim@campus.edu"
                 value={signupForm.email}
                 onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
@@ -190,6 +296,7 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
                 required
                 minLength={6}
                 type="password"
+                autoComplete="new-password"
                 placeholder="Create a password"
                 value={signupForm.password}
                 onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
@@ -249,7 +356,7 @@ export function AuthPanel({ initialMode = 'login', onLogin, onSignup, compact = 
           <div className="form-field">
             <label>LinkedIn Profile URL (Optional)</label>
             <input
-              type="url"
+              type="text"
               placeholder="https://www.linkedin.com/in/your-handle"
               value={signupForm.linkedin_url}
               onChange={(e) => setSignupForm({ ...signupForm, linkedin_url: e.target.value })}

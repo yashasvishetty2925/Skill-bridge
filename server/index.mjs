@@ -239,11 +239,18 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const row = db
-    .prepare('SELECT * FROM students WHERE email = ? AND is_ai = 0')
+    .prepare('SELECT * FROM students WHERE lower(trim(email)) = ? AND is_ai = 0')
     .get(email.trim().toLowerCase());
 
-  if (!row || !verifyPassword(password, row.password_hash)) {
-    return res.status(401).json({ error: 'Invalid email or password.' });
+  if (!row) {
+    return res.status(401).json({
+      error: 'No account found for this email. Please click "Create Account" to sign up first.',
+    });
+  }
+  if (!verifyPassword(password, row.password_hash)) {
+    return res.status(401).json({
+      error: 'Incorrect password. Double-check your password or use "Forgot password?" below.',
+    });
   }
 
   const token = createSessionToken();
@@ -256,6 +263,51 @@ app.post('/api/auth/login', (req, res) => {
 
   ensureAiThreadForStudent(row.id);
   res.json({ token, student: serializeStudent(row) });
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { email, name, newPassword } = req.body || {};
+  if (!email?.trim() || !name?.trim() || !newPassword) {
+    return res
+      .status(400)
+      .json({ error: 'Campus email, registered full name, and a new password are required.' });
+  }
+  if (String(newPassword).length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+  }
+
+  const row = db
+    .prepare('SELECT * FROM students WHERE lower(trim(email)) = ? AND is_ai = 0 AND is_demo = 0')
+    .get(email.trim().toLowerCase());
+
+  if (!row) {
+    return res.status(404).json({
+      error: 'No registered student account found for that email. Please create an account.',
+    });
+  }
+
+  if (row.name.trim().toLowerCase() !== name.trim().toLowerCase()) {
+    return res.status(403).json({
+      error: 'Full name does not match the registered account for this email.',
+    });
+  }
+
+  db.prepare('UPDATE students SET password_hash = ? WHERE id = ?').run(
+    hashPassword(newPassword),
+    row.id,
+  );
+
+  const token = createSessionToken();
+  const now = new Date().toISOString();
+  db.prepare('INSERT INTO sessions (token, student_id, created_at) VALUES (?, ?, ?)').run(
+    token,
+    row.id,
+    now,
+  );
+
+  ensureAiThreadForStudent(row.id);
+  const updated = db.prepare('SELECT * FROM students WHERE id = ?').get(row.id);
+  res.json({ token, student: serializeStudent(updated) });
 });
 
 app.post('/api/auth/logout', (req, res) => {

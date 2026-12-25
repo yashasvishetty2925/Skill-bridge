@@ -659,7 +659,7 @@ export function StudentProfileModal({
   );
 }
 
-export function AuthModal({ initialMode = 'login', onClose, onLogin, onSignup }) {
+export function AuthModal({ initialMode = 'login', onClose, onLogin, onSignup, onResetPassword }) {
   return (
     <Modal title={initialMode === 'signup' ? 'Join SkillBridge' : 'Welcome Back'} onClose={onClose}>
       <AuthPanel
@@ -673,6 +673,14 @@ export function AuthModal({ initialMode = 'login', onClose, onLogin, onSignup })
           await onSignup(payload);
           onClose();
         }}
+        onResetPassword={
+          onResetPassword
+            ? async (payload) => {
+                await onResetPassword(payload);
+                onClose();
+              }
+            : undefined
+        }
       />
     </Modal>
   );

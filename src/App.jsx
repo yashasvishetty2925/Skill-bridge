@@ -382,6 +382,15 @@ export default function App() {
     if (tab === 'account') setTab('study');
   }
 
+  async function handleResetPassword(payload) {
+    const { token, student } = await api.resetPassword(payload);
+    setAuthToken(token);
+    setCurrentStudent(student);
+    await loadStudents();
+    notify(`Password updated — welcome back, ${student.name}!`);
+    if (tab === 'account') setTab('study');
+  }
+
   async function handleLogout() {
     try {
       await api.logout();
@@ -618,7 +627,12 @@ export default function App() {
         )}
 
         {tab === 'account' && (
-          <AuthPanel initialMode="login" onLogin={handleLogin} onSignup={handleSignup} />
+          <AuthPanel
+            initialMode="login"
+            onLogin={handleLogin}
+            onSignup={handleSignup}
+            onResetPassword={handleResetPassword}
+          />
         )}
 
         {tab === 'study' && (
@@ -819,7 +833,12 @@ export default function App() {
               onViewStudent={(id) => setViewingStudentId(id)}
             />
           ) : (
-            <AuthPanel initialMode="login" onLogin={handleLogin} onSignup={handleSignup} />
+            <AuthPanel
+              initialMode="login"
+              onLogin={handleLogin}
+              onSignup={handleSignup}
+              onResetPassword={handleResetPassword}
+            />
           ))}
       </main>
 
@@ -847,6 +866,7 @@ export default function App() {
           onClose={() => setAuthModalMode(null)}
           onLogin={handleLogin}
           onSignup={handleSignup}
+          onResetPassword={handleResetPassword}
         />
       )}
 
