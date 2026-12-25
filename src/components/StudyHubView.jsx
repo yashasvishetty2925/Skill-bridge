@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Timer,
   Play,
@@ -22,51 +22,30 @@ export function StudyHubView({
   studyResources,
   codingProblems = [],
   notes,
+  selectedTopic = 'DSA',
+  onSelectTopic,
+  timerState,
+  onToggleTimer,
+  onSwitchTimerMode,
   onCreateNote,
   onToggleNoteStatus,
   onDeleteNote,
   onAskAiAboutNote,
-  onFocusComplete,
   onRunProblem,
   onSubmitProblem,
   requireSignedIn,
 }) {
-  const [selectedTopic, setSelectedTopic] = useState('DSA');
   const [difficultyFilter, setDifficultyFilter] = useState('All');
   const [problemSearch, setProblemSearch] = useState('');
   const [activeProblemId, setActiveProblemId] = useState(null);
 
-  // Pomodoro Focus Timer (25m Study / 5m Break)
-  const [timerMode, setTimerMode] = useState('focus'); // 'focus' | 'break'
-  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
-  const [running, setRunning] = useState(false);
+  const timerMode = timerState?.mode || 'focus';
+  const secondsLeft = timerState?.secondsLeft ?? 25 * 60;
+  const running = Boolean(timerState?.running);
 
   // Notes form
-  const [noteForm, setNoteForm] = useState({ topic: 'DSA', title: '', content: '' });
+  const [noteForm, setNoteForm] = useState({ topic: selectedTopic, title: '', content: '' });
   const [savingNote, setSavingNote] = useState(false);
-
-  useEffect(() => {
-    if (!running) return undefined;
-    const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          if (timerMode === 'focus' && currentStudent && onFocusComplete) {
-            onFocusComplete(selectedTopic);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running, timerMode, currentStudent, onFocusComplete, selectedTopic]);
-
-  function switchTimerMode(mode) {
-    setRunning(false);
-    setTimerMode(mode);
-    setSecondsLeft(mode === 'focus' ? 25 * 60 : 5 * 60);
-  }
 
   function formatClock(totalSec) {
     const m = Math.floor(totalSec / 60);
@@ -128,24 +107,31 @@ export function StudyHubView({
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
+            type="button"
             className={`btn btn-sm ${timerMode === 'focus' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => switchTimerMode('focus')}
+            onClick={() => onSwitchTimerMode?.('focus')}
           >
             25m Focus
           </button>
           <button
+            type="button"
             className={`btn btn-sm ${timerMode === 'break' ? 'btn-emerald' : 'btn-secondary'}`}
-            onClick={() => switchTimerMode('break')}
+            onClick={() => onSwitchTimerMode?.('break')}
           >
             5m Break
           </button>
-          <button className="btn btn-primary btn-sm" onClick={() => setRunning((r) => !r)}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => onToggleTimer?.()}
+          >
             {running ? <Pause size={14} /> : <Play size={14} />}{' '}
             {running ? 'Pause' : 'Start Timer'}
           </button>
           <button
+            type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => switchTimerMode(timerMode)}
+            onClick={() => onSwitchTimerMode?.(timerMode)}
             title="Reset timer"
           >
             <RotateCcw size={14} />
@@ -163,7 +149,7 @@ export function StudyHubView({
               key={t}
               className={`chip ${selectedTopic === t ? 'active' : ''}`}
               onClick={() => {
-                setSelectedTopic(t);
+                onSelectTopic?.(t);
                 setNoteForm((f) => ({ ...f, topic: t }));
               }}
             >

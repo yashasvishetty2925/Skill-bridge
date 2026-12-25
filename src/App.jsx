@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Sparkles,
   BookOpen,
@@ -40,6 +40,19 @@ export default function App() {
   const [quizAttempts, setQuizAttempts] = useState([]);
   const [dailyProgress, setDailyProgress] = useState(null);
   const [liveSessionSeconds, setLiveSessionSeconds] = useState(0);
+
+  // Study Hub Focus Timer (lifted here so 1s heartbeat re-renders & tab switches never reset it)
+  const [selectedStudyTopic, setSelectedStudyTopic] = useState('DSA');
+  const [timerMode, setTimerMode] = useState('focus'); // 'focus' | 'break'
+  const [timerSecondsLeft, setTimerSecondsLeft] = useState(25 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const timerEndAtRef = useRef(0);
+  const timerMetaRef = useRef({ timerMode: 'focus', selectedStudyTopic: 'DSA', studentId: null });
+  timerMetaRef.current = {
+    timerMode,
+    selectedStudyTopic,
+    studentId: currentStudent?.id || null,
+  };
 
   const [certCourses, setCertCourses] = useState([]);
   const [certFilters, setCertFilters] = useState({ topic: 'All', q: '' });
@@ -244,6 +257,62 @@ export default function App() {
       }
     };
   }, [currentStudent?.id, tab]);
+
+  // Pomodoro wall-clock countdown (resilient to tab switching & parent re-renders)
+  useEffect(() => {
+    if (!timerRunning) return undefined;
+    const syncRemaining = () => {
+      const rem = Math.max(0, Math.ceil((timerEndAtRef.current - Date.now()) / 1000));
+      setTimerSecondsLeft(rem);
+      if (rem <= 0) {
+        setTimerRunning(false);
+        const { timerMode: mode, selectedStudyTopic: topic, studentId } = timerMetaRef.current;
+        if (mode === 'focus' && studentId) {
+          api
+            .logDailyProgress({
+              date: localTodayKey(),
+              study_minutes: 0,
+              focus_sessions: 1,
+              summary: `25m Focus session (${topic})`,
+            })
+            .then((updated) => {
+              setDailyProgress(updated);
+              notify('Focus session complete — recorded in your daily progress!');
+            })
+            .catch(() => {});
+        } else if (mode === 'focus') {
+          notify('25m focus session complete! Great work.');
+        } else {
+          notify('5m break complete — ready to resume studying!');
+        }
+      }
+    };
+    syncRemaining();
+    const id = setInterval(syncRemaining, 250);
+    return () => clearInterval(id);
+  }, [timerRunning, notify]);
+
+  const handleToggleTimer = useCallback(() => {
+    if (timerRunning) {
+      const rem = Math.max(0, Math.ceil((timerEndAtRef.current - Date.now()) / 1000));
+      setTimerSecondsLeft(rem);
+      setTimerRunning(false);
+    } else {
+      const startSecs =
+        timerSecondsLeft > 0 ? timerSecondsLeft : timerMode === 'focus' ? 25 * 60 : 5 * 60;
+      setTimerSecondsLeft(startSecs);
+      timerEndAtRef.current = Date.now() + startSecs * 1000;
+      setTimerRunning(true);
+    }
+  }, [timerRunning, timerSecondsLeft, timerMode]);
+
+  const handleSwitchTimerMode = useCallback((mode) => {
+    setTimerRunning(false);
+    setTimerMode(mode);
+    const full = mode === 'focus' ? 25 * 60 : 5 * 60;
+    timerEndAtRef.current = Date.now() + full * 1000;
+    setTimerSecondsLeft(full);
+  }, []);
 
   useEffect(() => {
     if (tab === 'progress' && currentStudent?.id) {
@@ -558,6 +627,15 @@ export default function App() {
             studyResources={studyResources}
             codingProblems={codingProblems}
             notes={studyNotes}
+            selectedTopic={selectedStudyTopic}
+            onSelectTopic={setSelectedStudyTopic}
+            timerState={{
+              mode: timerMode,
+              secondsLeft: timerSecondsLeft,
+              running: timerRunning,
+            }}
+            onToggleTimer={handleToggleTimer}
+            onSwitchTimerMode={handleSwitchTimerMode}
             requireSignedIn={requireSignedIn}
             onRunProblem={(problemId, payload) => api.runCodingProblem(problemId, payload)}
             onSubmitProblem={async (problemId, payload) => {
@@ -587,16 +665,6 @@ export default function App() {
               await api.deleteStudyNote(id);
               await loadUserStudyData();
               notify('Study note deleted');
-            }}
-            onFocusComplete={async (topic) => {
-              const updated = await api.logDailyProgress({
-                date: localTodayKey(),
-                study_minutes: 0,
-                focus_sessions: 1,
-                summary: `25m Focus session (${topic})`,
-              });
-              setDailyProgress(updated);
-              notify('Focus session complete — recorded in your daily progress!');
             }}
             onAskAiAboutNote={(note) =>
               handleAskAiPrompt(
