@@ -110,13 +110,14 @@ export async function runCodeAgainstTests({ language, code, testCases }) {
     } else if (language === 'Python') {
       const file = path.join(tmpDir, 'solution.py');
       fs.writeFileSync(file, code, 'utf8');
-      runCmd = 'python';
+      runCmd = process.platform === 'win32' ? 'python' : 'python3';
       runArgs = [file];
     } else if (language === 'C') {
       const src = path.join(tmpDir, 'solution.c');
-      const exe = path.join(tmpDir, process.platform === 'win32' ? 'solution.exe' : 'solution');
+      const exeName = process.platform === 'win32' ? 'solution.exe' : 'solution';
+      const exe = path.join(tmpDir, exeName);
       fs.writeFileSync(src, code, 'utf8');
-      const comp = await runProcess('gcc', ['-O2', 'solution.c', '-o', 'solution.exe'], { cwd: tmpDir, timeoutMs: 15000 });
+      const comp = await runProcess('gcc', ['-O2', 'solution.c', '-o', exeName], { cwd: tmpDir, timeoutMs: 15000 });
       if (comp.code !== 0) {
         return {
           compileError: comp.timedOut ? 'C compilation timed out.' : (comp.stderr || comp.stdout || 'C compilation failed.'),
@@ -130,9 +131,10 @@ export async function runCodeAgainstTests({ language, code, testCases }) {
       runArgs = [];
     } else if (language === 'C++') {
       const src = path.join(tmpDir, 'solution.cpp');
-      const exe = path.join(tmpDir, process.platform === 'win32' ? 'solution.exe' : 'solution');
+      const exeName = process.platform === 'win32' ? 'solution.exe' : 'solution';
+      const exe = path.join(tmpDir, exeName);
       fs.writeFileSync(src, code, 'utf8');
-      const comp = await runProcess('g++', ['-std=c++14', '-O2', 'solution.cpp', '-o', 'solution.exe'], { cwd: tmpDir, timeoutMs: 15000 });
+      const comp = await runProcess('g++', ['-std=c++14', '-O2', 'solution.cpp', '-o', exeName], { cwd: tmpDir, timeoutMs: 15000 });
       if (comp.code !== 0) {
         return {
           compileError: comp.timedOut ? 'C++ compilation timed out.' : (comp.stderr || comp.stdout || 'C++ compilation failed.'),

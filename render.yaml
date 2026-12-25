@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: skillbridge-student-hub
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/study/resources
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
