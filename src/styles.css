@@ -1727,3 +1727,14 @@ a:hover {
     border-bottom: 1px solid var(--border);
   }
 }
+
+.error-banner {
+  background: var(--rose-soft);
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+}

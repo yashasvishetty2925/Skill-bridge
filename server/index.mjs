@@ -165,7 +165,7 @@ app.post('/api/auth/signup', (req, res) => {
     email,
     password,
     university = 'Northbridge University',
-    major,
+    major = 'Computer Science',
     year = 'Sophomore',
     bio = '',
     avatar_color = '#4F46E5',
@@ -177,8 +177,8 @@ app.post('/api/auth/signup', (req, res) => {
     linkedin_url = '',
   } = req.body || {};
 
-  if (!name?.trim() || !email?.trim() || !major?.trim() || !password) {
-    return res.status(400).json({ error: 'Name, email, password, and major are required.' });
+  if (!name?.trim() || !email?.trim() || !password) {
+    return res.status(400).json({ error: 'Name, email, and password are required.' });
   }
   if (String(password).length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters.' });
@@ -199,7 +199,7 @@ app.post('/api/auth/signup', (req, res) => {
         email.trim().toLowerCase(),
         hashPassword(password),
         university.trim() || 'Northbridge University',
-        major.trim(),
+        (major || '').trim() || 'Computer Science',
         year.trim() || 'Sophomore',
         bio.trim(),
         avatar_color,

@@ -16,6 +16,7 @@ export function AuthPanel({
   compact = false,
 }) {
   const [mode, setMode] = useState(initialMode);
+  const [showOptionalSignup, setShowOptionalSignup] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [resetForm, setResetForm] = useState({ email: '', name: '', newPassword: '' });
   const [signupForm, setSignupForm] = useState({
@@ -136,13 +137,14 @@ export function AuthPanel({
       </div>
 
       {mode === 'login' ? (
-        <form onSubmit={handleLoginSubmit}>
+        <form onSubmit={handleLoginSubmit} method="post">
           <div className="form-field">
             <label>Campus Email</label>
             <input
               required
+              name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               placeholder="you@campus.edu"
               value={loginForm.email}
               onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
@@ -168,6 +170,7 @@ export function AuthPanel({
             </div>
             <input
               required
+              name="password"
               type="password"
               autoComplete="current-password"
               placeholder="Enter your password"
@@ -175,7 +178,7 @@ export function AuthPanel({
               onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
             />
           </div>
-          {error && <p style={{ color: 'var(--rose)', fontSize: '0.85rem' }}>{error}</p>}
+          {error && <div className="error-banner" style={{ marginBottom: 10 }}>{error}</div>}
           <button
             type="submit"
             className="btn btn-primary"
@@ -267,12 +270,13 @@ export function AuthPanel({
           </button>
         </form>
       ) : (
-        <form onSubmit={handleSignupSubmit}>
+        <form onSubmit={handleSignupSubmit} method="post">
           <div className="form-grid">
             <div className="form-field">
               <label>Full Name *</label>
               <input
                 required
+                name="name"
                 autoComplete="name"
                 placeholder="e.g. Jordan Kim"
                 value={signupForm.name}
@@ -283,8 +287,9 @@ export function AuthPanel({
               <label>Campus Email *</label>
               <input
                 required
+                name="email"
                 type="email"
-                autoComplete="email"
+                autoComplete="username"
                 placeholder="jordan.kim@campus.edu"
                 value={signupForm.email}
                 onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
@@ -295,6 +300,7 @@ export function AuthPanel({
               <input
                 required
                 minLength={6}
+                name="password"
                 type="password"
                 autoComplete="new-password"
                 placeholder="Create a password"
@@ -303,75 +309,90 @@ export function AuthPanel({
               />
             </div>
             <div className="form-field">
-              <label>Major *</label>
+              <label>Major (Optional)</label>
               <input
-                required
                 placeholder="e.g. Computer Science"
                 value={signupForm.major}
                 onChange={(e) => setSignupForm({ ...signupForm, major: e.target.value })}
               />
             </div>
-            <div className="form-field">
-              <label>University</label>
-              <input
-                required
-                value={signupForm.university}
-                onChange={(e) => setSignupForm({ ...signupForm, university: e.target.value })}
-              />
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            style={{ padding: '4px 0', marginBottom: 8, fontSize: '0.8rem' }}
+            onClick={() => setShowOptionalSignup((v) => !v)}
+          >
+            {showOptionalSignup ? 'Hide optional profile fields' : '+ Add university, skills & LinkedIn (optional)'}
+          </button>
+
+          {showOptionalSignup && (
+            <div>
+              <div className="form-grid">
+                <div className="form-field">
+                  <label>University</label>
+                  <input
+                    value={signupForm.university}
+                    onChange={(e) => setSignupForm({ ...signupForm, university: e.target.value })}
+                  />
+                </div>
+                <div className="form-field">
+                  <label>Year</label>
+                  <select
+                    value={signupForm.year}
+                    onChange={(e) => setSignupForm({ ...signupForm, year: e.target.value })}
+                  >
+                    <option>Freshman</option>
+                    <option>Sophomore</option>
+                    <option>Junior</option>
+                    <option>Senior</option>
+                    <option>Graduate</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-field">
+                <label>Skills You Can Teach (comma-separated)</label>
+                <input
+                  placeholder="Python, Figma, Spanish"
+                  value={signupForm.skills_offered_tags}
+                  onChange={(e) =>
+                    setSignupForm({ ...signupForm, skills_offered_tags: e.target.value })
+                  }
+                />
+              </div>
+              <div className="form-field">
+                <label>Skills You Want to Learn (comma-separated)</label>
+                <input
+                  placeholder="React, Public Speaking, Guitar"
+                  value={signupForm.skills_wanted_tags}
+                  onChange={(e) =>
+                    setSignupForm({ ...signupForm, skills_wanted_tags: e.target.value })
+                  }
+                />
+              </div>
+              <div className="form-field">
+                <label>LinkedIn Profile URL (Optional)</label>
+                <input
+                  type="text"
+                  placeholder="https://www.linkedin.com/in/your-handle"
+                  value={signupForm.linkedin_url}
+                  onChange={(e) => setSignupForm({ ...signupForm, linkedin_url: e.target.value })}
+                />
+              </div>
+              <div className="form-field">
+                <label>Short Bio</label>
+                <textarea
+                  rows={2}
+                  placeholder="Tell peers what you'd like to collaborate on..."
+                  value={signupForm.bio}
+                  onChange={(e) => setSignupForm({ ...signupForm, bio: e.target.value })}
+                />
+              </div>
             </div>
-            <div className="form-field">
-              <label>Year</label>
-              <select
-                value={signupForm.year}
-                onChange={(e) => setSignupForm({ ...signupForm, year: e.target.value })}
-              >
-                <option>Freshman</option>
-                <option>Sophomore</option>
-                <option>Junior</option>
-                <option>Senior</option>
-                <option>Graduate</option>
-              </select>
-            </div>
-          </div>
-          <div className="form-field">
-            <label>Skills You Can Teach (comma-separated)</label>
-            <input
-              placeholder="Python, Figma, Spanish"
-              value={signupForm.skills_offered_tags}
-              onChange={(e) =>
-                setSignupForm({ ...signupForm, skills_offered_tags: e.target.value })
-              }
-            />
-          </div>
-          <div className="form-field">
-            <label>Skills You Want to Learn (comma-separated)</label>
-            <input
-              placeholder="React, Public Speaking, Guitar"
-              value={signupForm.skills_wanted_tags}
-              onChange={(e) =>
-                setSignupForm({ ...signupForm, skills_wanted_tags: e.target.value })
-              }
-            />
-          </div>
-          <div className="form-field">
-            <label>LinkedIn Profile URL (Optional)</label>
-            <input
-              type="text"
-              placeholder="https://www.linkedin.com/in/your-handle"
-              value={signupForm.linkedin_url}
-              onChange={(e) => setSignupForm({ ...signupForm, linkedin_url: e.target.value })}
-            />
-          </div>
-          <div className="form-field">
-            <label>Short Bio</label>
-            <textarea
-              rows={2}
-              placeholder="Tell peers what you'd like to collaborate on..."
-              value={signupForm.bio}
-              onChange={(e) => setSignupForm({ ...signupForm, bio: e.target.value })}
-            />
-          </div>
-          {error && <p style={{ color: 'var(--rose)', fontSize: '0.85rem' }}>{error}</p>}
+          )}
+
+          {error && <div className="error-banner" style={{ marginBottom: 10 }}>{error}</div>}
           <button
             type="submit"
             className="btn btn-primary"
